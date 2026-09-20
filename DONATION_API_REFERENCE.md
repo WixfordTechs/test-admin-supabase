@@ -48,6 +48,34 @@ POST /api/mosques/{mosqueId}/stripe/connect
 
 ---
 
+### Stripe Account Reset করো (owner নিজে)
+```
+DELETE /api/mosques/{mosqueId}/stripe/connect
+```
+**Body:** none
+
+**Response (success):**
+```json
+{ "success": true, "message": "Stripe account reset. Connect a new one whenever you're ready — this cannot be undone by re-enabling, you'll need to complete onboarding again." }
+```
+> ⚠️ **এটা admin-এর "Disconnect" (soft lock) থেকে সম্পূর্ণ আলাদা** — এটা একটা **hard delete**, toggle করা যায় না। `mosque_donation_accounts` row **সম্পূর্ণ মুছে যায়়**, ফিরে আসার কোনো "re-enable" নেই। এরপর owner-কে **নতুন Stripe account দিয়ে পুরো onboarding আবার** করতে হবে (`POST .../stripe/connect`)। ভুল bank account লিংক হয়ে গেলে বা owner সম্পূর্ণ নতুন করে setup করতে চাইলেই শুধু এটা কল করবে।
+
+**Response (403 — admin disabled):**
+```json
+{
+  "success": false,
+  "message": "Your donation account was disabled by an admin. Please contact admin to re-enable it — you cannot disconnect it yourself while it is locked."
+}
+```
+> Admin যদি account disable করে রাখে, owner এই endpoint দিয়ে সেটা bypass করে মুছে ফেলতে পারবে না — আগে admin-কে re-enable করতে হবে।
+
+**Response (404):**
+```json
+{ "success": false, "message": "No Stripe account is connected for this mosque" }
+```
+
+---
+
 ### Connection Status চেক করো
 ```
 GET /api/mosques/{mosqueId}/stripe/status

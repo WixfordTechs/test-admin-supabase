@@ -146,3 +146,83 @@ export async function POST(request: NextRequest, context: RouteContext) {
     )
   }
 }
+
+// DELETE /api/mosques/:mosqueId/stripe/connect
+// Owner self-service RESET — a hard delete, not a togglable disconnect. It removes
+// the mosque's Stripe donation account entirely so the owner can connect a fresh
+// one (e.g. wrong bank account was linked). There is no "re-enable" afterward —
+// the owner must go through full onboarding again for a brand-new Stripe account.
+// Blocked if admin has disabled the account — owner cannot use this to bypass an
+// admin lock; only admin re-enable lifts that.
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  try {
+    const authHeader = request.headers.get('Authorization')
+    if (!authHeader?.startsWith('Bearer ')) {
+      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 })
+    }
+    const token = authHeader.split(' ')[1]
+
+    const adminClient = await createAdminClient()
+    const { data: { user }, error: authError } = await adminClient.auth.getUser(token)
+    if (authError || !user) {
+      return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { mosqueId } = await context.params
+
+    const allowed = await canConnectStripe(user.id, mosqueId)
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, message: 'Forbidden: verified mosque owner only' },
+        { status: 403 }
+      )
+    }
+
+    const { data: existingAccount } = await adminClient
+      .from('mosque_donation_accounts')
+      .select('id, account_status')
+      .eq('mosque_id', mosqueId)
+      .maybeSingle()
+
+    if (!existingAccount) {
+      return NextResponse.json(
+        { success: false, message: 'No Stripe account is connected for this mosque' },
+        { status: 404 }
+      )
+    }
+
+    if (existingAccount.account_status === 'disabled') {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Your donation account was disabled by an admin. Please contact admin to re-enable it — you cannot reset it yourself while it is locked.',
+        },
+        { status: 403 }
+      )
+    }
+
+    const { error: deleteError } = await adminClient
+      .from('mosque_donation_accounts')
+      .delete()
+      .eq('mosque_id', mosqueId)
+
+    if (deleteError) {
+      console.error('[stripe/connect DELETE] error:', deleteError)
+      return NextResponse.json(
+        { success: false, message: 'Failed to reset Stripe account' },
+        { status: 500 }
+      )
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Stripe account reset. Connect a new one whenever you\'re ready — this cannot be undone by re-enabling, you\'ll need to complete onboarding again.',
+    })
+  } catch (err: any) {
+    console.error('[stripe/connect DELETE] error:', err)
+    return NextResponse.json(
+      { success: false, message: 'Internal server error', details: err?.message },
+      { status: 500 }
+    )
+  }
+}

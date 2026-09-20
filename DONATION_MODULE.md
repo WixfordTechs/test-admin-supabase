@@ -255,6 +255,7 @@ Stripe Platform (DeenHub)
 | Method | Endpoint | Notes |
 |---|---|---|
 | `POST` | `/api/mosques/:mosqueId/stripe/connect` | Connect / reconnect. Blocked (403) if admin-disabled |
+| `DELETE` | `/api/mosques/:mosqueId/stripe/connect` | Owner self-service **reset** — hard delete, not a togglable disconnect (e.g. wrong bank linked; owner must fully re-onboard after). Blocked (403) if admin-disabled — only admin re-enable lifts that lock |
 | `GET` | `/api/mosques/:mosqueId/stripe/status` | `connected` / `pending` / `not_connected` |
 | `GET` | `/api/mosques/:mosqueId/stripe/dashboard` | Owner-only. Balance + stats + raw status |
 | `GET` | `/api/mosques/:mosqueId/stripe/login-link` | Owner-only. One-time Stripe Express Dashboard link (for withdrawals) |

@@ -360,6 +360,19 @@
           }
         },
         {
+          "name": "Reset Stripe Account (owner self-service)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/mosques/{{mosqueId}}/stripe/connect",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "mosques", "{{mosqueId}}", "stripe", "connect"]
+            },
+            "description": "Owner only. Hard delete, NOT a togglable disconnect — removes the mosque's Stripe donation account entirely (e.g. wrong bank linked). No re-enable afterward; owner must complete full onboarding again for a brand-new account. 403 if admin has disabled the account — owner cannot bypass an admin lock this way."
+          }
+        },
+        {
           "name": "Stripe Express Login Link (Withdraw)",
           "request": {
             "method": "GET",
