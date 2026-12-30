@@ -18,6 +18,7 @@ import {
   AlarmClock,
   ClipboardCheck,
   HandCoins,
+  Sparkles,
 } from 'lucide-react'
 import { signOutClient } from '@/lib/auth-client'
 import NotificationBell from './NotificationBell'
@@ -63,6 +64,11 @@ const navigationItems = [
     name: 'Donations',
     href: '/dashboard/donations',
     icon: HandCoins,
+  },
+  {
+    name: 'Zikir',
+    href: '/dashboard/zikir',
+    icon: Sparkles,
   },
   {
     name: 'Send Push Notification',

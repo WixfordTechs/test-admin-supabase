@@ -361,7 +361,14 @@ export async function PUT(request: NextRequest) {
           `${process.env.NEXT_PUBLIC_SITE_URL}/api/send-suspension-notification`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            // Forward the admin's credentials; middleware.ts requires them.
+            headers: {
+              "Content-Type": "application/json",
+              cookie: request.headers.get("cookie") ?? "",
+              ...(request.headers.get("authorization") && {
+                authorization: request.headers.get("authorization")!,
+              }),
+            },
             body: JSON.stringify(suspensionPayload),
           }
         );
